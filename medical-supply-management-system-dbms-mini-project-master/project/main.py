@@ -9,6 +9,7 @@ with open('config.json','r') as c:
 local_server = True
 app = Flask(__name__)
 app.secret_key = 'super-secret-key'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 
 
@@ -20,6 +21,10 @@ else:
     app.config['SQLALCHEMY_DATABASE_URI'] = params['proud_uri']
 
 db = SQLAlchemy(app)
+
+
+def is_authenticated():
+    return 'user' in session and session['user'] == params['user']
 
 
 class Medicines(db.Model):
@@ -88,9 +93,10 @@ def search():
 @app.route("/details", methods=['GET','POST'])
 def details():
 
-    if ('user' in session and session['user'] == params['user']):
+    if is_authenticated():
         posts =Logs.query.all()
         return render_template('details.html', params=params, posts=posts)
+    return redirect('/login')
 
 
 @app.route("/aboutus")
@@ -157,44 +163,48 @@ def addpd():
 @app.route("/list",methods=['GET','POST'])
 def post():
 
-    if ('user' in session and session['user'] == params['user']):
+    if is_authenticated():
 
         posts=Medicines.query.all()
         return render_template('post.html', params=params, posts=posts)
+    return redirect('/login')
 
 
 @app.route("/items",methods=['GET','POST'])
 def items():
 
-    if ('user' in session and session['user'] == params['user']):
+    if is_authenticated():
 
         posts=Addmp.query.all()
         return render_template('items.html', params=params,posts=posts)
+    return redirect('/login')
 
 
 @app.route("/items2", methods=['GET','POST'])
 def items2():
 
-    if ('user' in session and session['user'] == params['user']):
+    if is_authenticated():
 
 
         posts=Addpd.query.all()
         return render_template('items2.html',params=params,posts=posts)
+    return redirect('/login')
 
 
 @app.route("/sp",methods=['GET','POST'])
 def sp():
 
-    if ('user' in session and session['user'] == params['user']):
+    if is_authenticated():
 
         posts=Medicines.query.all()
         return render_template('store.html', params=params,posts=posts)
+    return redirect('/login')
 
 
 @app.route("/logout")
 def logout():
 
-    session.pop('user')
+    session.pop('user', None)
     flash("You are logout", "primary")
 
     return redirect('/login')
@@ -227,7 +237,7 @@ def login():
 @app.route("/edit/<string:mid>",methods=['GET','POST'])
 
 def edit(mid):
-    if('user' in session and session['user']==params['user']):
+    if is_authenticated():
         if request.method =='POST':
             medical_name=request.form.get('medical_name')
             owner_name=request.form.get('owner_name')
@@ -235,23 +245,25 @@ def edit(mid):
             address=request.form.get('address')
 
 
-            if mid==0:
+            if mid == '0':
                 posts=Posts(medical_name=medical_name,owner_name=owner_name,phone_no=phone_no,address=address)
 
                 db.session.add(posts)
                 db.session.commit()
             else:
                 post=Posts.query.filter_by(mid=mid).first()
-                post.medical_name=medical_name
-                post.owner_name=owner_name
-                post.phone_no=phone_no
-                post.address=address
-                db.session.commit()
-                flash("data updated ", "success")
+                if post:
+                    post.medical_name=medical_name
+                    post.owner_name=owner_name
+                    post.phone_no=phone_no
+                    post.address=address
+                    db.session.commit()
+                    flash("data updated ", "success")
 
                 return redirect('/edit/'+mid)
         post = Posts.query.filter_by(mid=mid).first()
         return render_template('edit.html',params=params,post=post)
+    return redirect('/login')
 
 
 #         if user is logged in
@@ -259,21 +271,23 @@ def edit(mid):
 
 @app.route("/delete/<string:mid>", methods=['GET', 'POST'])
 def delete(mid):
-    if ('user' in session and session['user']==params['user']):
+    if is_authenticated():
         post=Posts.query.filter_by(mid=mid).first()
-        db.session.delete(post)
-        db.session.commit()
-        flash("Deleted Successfully", "warning")
+        if post:
+            db.session.delete(post)
+            db.session.commit()
+            flash("Deleted Successfully", "warning")
 
     return redirect('/login')
 
 @app.route("/deletemp/<string:id>", methods=['GET', 'POST'])
 def deletemp(id):
-    if ('user' in session and session['user']==params['user']):
+    if is_authenticated():
         post=Medicines.query.filter_by(id=id).first()
-        db.session.delete(post)
-        db.session.commit()
-        flash("Deleted Successfully", "primary")
+        if post:
+            db.session.delete(post)
+            db.session.commit()
+            flash("Deleted Successfully", "primary")
 
     return redirect('/list')
 
@@ -298,4 +312,5 @@ def medicine():
     return render_template('medicine.html',params=params)
 
 
-app.run(debug=True)
+if __name__ == '__main__':
+    app.run(debug=True)

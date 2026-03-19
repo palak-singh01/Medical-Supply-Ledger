@@ -2,8 +2,8 @@
   "params":
   {
    "local_server": "True",
-    "local_uri": "mysql://root:@localhost/medical",
-    "proud_uri": "mysql://root:@localhost/medical",
+   "local_uri": "mysql+pymysql://host:1234567890@localhost/medical",
+   "proud_uri": "mysql+pymysql://host:1234567890@localhost/medical", 
     "gh_url":"https://github.com/palak-singh01",
     "blog_name": "WELCOME",
     "headname": "MEDICAL SUPPLY MANAGEMENT",
